@@ -12,6 +12,21 @@ icon: material/newspaper
 
 ---
 
+### 010 - Bug hunt
+
+---
+did a big cleanup round to make everything more stable:
+
+- `aptt` no longer breaks halfway when it updates masterrc itself
+- the welcome screen never asks for a sudo password anymore (nerdfetch runs without sudo now)
+- `ugit` and `megit` stop at the first failing step, so nothing gets pushed after a failed commit or a merge conflict
+- `update-uia` updates in place instead of deleting and re-cloning (no more lost UIA when offline)
+- `hack-install` and `uninstall` actually work as commands now, and `hack-install` also works on Arch and Fedora
+- the UIA aliases (`uuia`, `suia`, `uuuia`) point to the right commands again
+- section headers in `aptt` don't color the whole output anymore
+- `uninstall` also removes the `masterrc` command and works with `curl ... | bash`
+
+
 ### 009 - work
 
 ---

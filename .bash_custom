@@ -84,7 +84,7 @@ alias yodel="echo"
 
 
 # hacker-mode
-alias btop-install="sudo apt install btop"
+alias btop-install="masterrc hack-install"
 alias hack="cmatrix"
 alias hacking="cmatrix"
 alias hacker="cmatrix"
@@ -106,9 +106,9 @@ alias megit="masterrc megit"
 alias feature="masterrc feature"
 
 # UIA
-alias uuia="masterrc uuia"
-alias suia="masterrc suia"
-alias uuuia="masterrc uuuia"
+alias uuia="masterrc install-uia"
+alias suia="masterrc setup-uia"
+alias uuuia="masterrc update-uia"
 alias uia="masterrc uia"
 alias uninstall-uia="masterrc uninstall-uia"
 
@@ -131,7 +131,7 @@ alias uninstall-uia="masterrc uninstall-uia"
 
 #######################
 
-masterrc welcome # dear user :3
+[[ $- == *i* ]] && masterrc welcome # dear user :3 (only in interactive shells, so scp/scripts stay quiet)
 # You are so great :D
 
 #######################

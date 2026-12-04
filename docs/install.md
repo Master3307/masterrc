@@ -32,7 +32,8 @@ You can update it by running `masterrc masterrc` in a Console Window or the inst
 
 ---
 
-Run `masterrc-uninstall` in a Terminal Window to uninstall.
+Run `masterrc uninstall` in a Terminal Window to uninstall.
+It removes `~/.bash_custom`, the source line in `~/.bashrc` and the `masterrc` command.
 
 optionally you can use
 

@@ -202,21 +202,16 @@ install_file() {
 
 
 
+    # Copy next to the target, then mv over it: a running masterrc (aptt updates itself)
+    # keeps reading its old file instead of a half-overwritten one.
+    local run=""
     if [ "$use_sudo" = true ]; then
-        if [ -n "$sudo" ]; then
-            $sudo mkdir -p "$target_dir"
-            $sudo cp "$source" "$target"
-            $sudo chmod "$mode" "$target"
-        else
-            mkdir -p "$target_dir"
-            cp "$source" "$target"
-            chmod "$mode" "$target"
-        fi
-    else
-        mkdir -p "$target_dir"
-        cp "$source" "$target"
-        chmod "$mode" "$target"
+        run="$sudo"
     fi
+    $run mkdir -p "$target_dir"
+    $run cp "$source" "$target.new"
+    $run chmod "$mode" "$target.new"
+    $run mv -f "$target.new" "$target"
 }
 
 
