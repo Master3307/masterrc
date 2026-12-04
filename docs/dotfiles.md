@@ -69,7 +69,7 @@ You can run it again later to add more parts; everything is still reverted toget
 | Part | Details |
 | --------- | ------------- |
 | `apps` | git, github-cli, micro, btop, fastfetch, eza, fzf, ripgrep, fd, yazi, fortune-mod, cowsay (only the missing ones) |
-| `ghostty` | Ghostty + config, pill-style tab bar (`tabs.css`), Yakuake-style quick terminal on ++f6++ |
+| `ghostty` | Ghostty + config, pill-style tab bar (`tabs.css`), Yakuake-style quick terminal on ++f6++, and the Ghostty background service (`app-com.mitchellh.ghostty.service`) so windows and ++f6++ open instantly after login |
 | `fish` | fish, `config.fish`, fisher + tide (from `fish_plugins`), the music/clock prompt, `aptt`, `megit`, `gsign`, `welcome`, `claude` functions |
 | `shell` | makes fish the login shell |
 | `fonts` | JetBrains Mono Nerd Font (package, or downloaded), Google Sans Flex |
@@ -92,6 +92,7 @@ Apps work best on Arch (pacman, plus yay/paru for AUR). On apt/dnf systems, apps
 - Files that didn't exist before are deleted again, and so are new empty folders.
 - If you edited a file after installing, that version is saved to `~/.local/state/masterrc/dotfiles-edited-<date>/` before the original comes back.
 - Only apps that masterrc installed itself are removed (it asks first), and the login shell is set back.
+- The Ghostty background service is disabled again if masterrc enabled it. It keeps running until the next login, so your open Ghostty windows stay open.
 - Running `masterrc dotfiles` again is safe: the backup always keeps the state from *before the first* install.
 
 ## Updating the repo

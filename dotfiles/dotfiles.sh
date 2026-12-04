@@ -49,7 +49,7 @@ declare -A PKGS=(
 # Longer text for the detail panel in the selector.
 declare -A LONG=(
   [apps]="The command-line tools my shell and aliases expect. Only missing ones are installed, and revert only removes those."
-  [ghostty]="Installs Ghostty with my config: JetBrains Mono, MateriaDark colors, 75% transparent background with blur, pill-style tabs at the bottom, Yakuake keybinds and a drop-down quick terminal on F6."
+  [ghostty]="Installs Ghostty with my config: JetBrains Mono, MateriaDark colors, 75% transparent background with blur, pill-style tabs at the bottom, Yakuake keybinds and a drop-down quick terminal on F6. Also enables the Ghostty background service, so new windows and F6 open instantly after login."
   [fish]="My fish setup: config.fish, the aptt/megit/gsign/welcome/claude functions and the tide prompt with the live clock and now-playing ticker. fisher and tide get installed from fish_plugins. Your tide style (fish_variables) is not included, run 'tide configure' once."
   [shell]="Changes your login shell to fish with chsh (asks for your password). Revert sets it back to the shell you had."
   [fonts]="JetBrains Mono Nerd Font for terminals (package, or downloaded when there is none) and Google Sans Flex for the KDE interface."
@@ -440,6 +440,23 @@ install_fish_plugins() { # fisher + tide from fish_plugins; files fisher adds ar
   rm -f "$before" "$after"
 }
 
+GHOSTTY_UNIT="app-com.mitchellh.ghostty.service"
+
+enable_ghostty_service() { # background instance (gtk-single-instance): instant windows + the F6 quick terminal
+  command -v systemctl >/dev/null 2>&1 || return 0
+  if ! systemctl --user cat "$GHOSTTY_UNIT" >/dev/null 2>&1; then
+    warn "This Ghostty has no systemd service (needs Ghostty 1.2+), start it once by hand for F6."
+    return 0
+  fi
+  systemctl --user is-enabled --quiet "$GHOSTTY_UNIT" 2>/dev/null && return 0
+  if systemctl --user enable --now "$GHOSTTY_UNIT" >/dev/null 2>&1; then
+    log_add service "$GHOSTTY_UNIT"
+    ok "Ghostty background service enabled"
+  else
+    warn "Could not enable $GHOSTTY_UNIT (skipped)"
+  fi
+}
+
 set_login_shell() {
   local fish_bin current
   fish_bin="$(command -v fish 2>/dev/null)" || return 0
@@ -510,6 +527,7 @@ print_status() { # one line per entry of files.txt (a whole cursor theme is one 
       $1=="tree"  {print "  download " $2}
       $1=="extra" {print "  plugin   " $2}
       $1=="shell" {print "  shell    login shell changed (was " $2 ")"}
+      $1=="service" {print "  service  " $2 " enabled"}
       $1=="dir"   {d++}
       END { if (d) print "  folders  " d " new folder(s), removed again on revert when empty" }' "$LOG"
   fi
@@ -555,6 +573,9 @@ revert() {
     while IFS=$'\t' read -r type value extra; do
       case "$type" in
         extra) rm -f "$value" ;;
+        service)
+          # disable only: stopping it now would close every open Ghostty window (maybe this one)
+          systemctl --user disable "$value" >/dev/null 2>&1 && ok "$value disabled (stops after the next login)" ;;
         shell)
           if has_tty; then
             say "Restoring login shell to $value (asks for your password)..."
@@ -658,6 +679,7 @@ install_all() { # install_all [component...]  (no components: ask with the selec
   plasma_start
   is_on fish && install_fish_plugins
   command -v fc-cache >/dev/null 2>&1 && fc-cache -f >/dev/null 2>&1
+  is_on ghostty && enable_ghostty_service
   is_on shell && set_login_shell
   print_status
 }
