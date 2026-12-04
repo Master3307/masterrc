@@ -105,3 +105,8 @@ yarn-error.log*
 ##########
 /site
 .cache/
+
+# Dotfiles #
+############
+# the patterns above (e.g. *.local) must not hide tracked dotfiles
+!/dotfiles/home/**

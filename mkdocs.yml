@@ -61,6 +61,7 @@ nav:
     - Welcome: index.md
     - Installation: install.md
     - Usage: usage.md
+    - Dotfiles: dotfiles.md
 
   - Guide:
      - Customize: customize.md
