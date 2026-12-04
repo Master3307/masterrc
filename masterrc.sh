@@ -532,6 +532,22 @@ feature() { # install additional features like fortune or nerdfetch.
 }
 
 
+dotfiles() { # install / revert / status / capture my dotfiles. Needs the repo, so it lives in ~/.masterrc
+  local repo="${MASTERRC_REPO:-$HOME/.masterrc}"
+
+  if [ -d "$repo/.git" ]; then
+    git -C "$repo" pull --ff-only -q || printf "${YELLOW}Could not update $repo, using the local copy.${R}\n"
+  else
+    printf "Downloading masterrc dotfiles to ${GREEN}${repo}${R}...\n"
+    git clone -q "https://github.com/Master3307/masterrc" "$repo" || return 1
+  fi
+
+  bash "$repo/dotfiles/dotfiles.sh" "${1:-install}"
+}
+
+
+
+
 # Upload Internet Archive Commands:
 uia_setup() { # Initial Setup for UIA
   cat > "$HOME/channels.txt" << 'EOF'
@@ -665,7 +681,8 @@ help() { # General Help Message. Shows all available commands that work with mas
   printf "  ${GREEN}welcome${R} . . . . . . . Show welcome message\n"
   printf "  ${GREEN}aptt${R}  . . . . . . . . Update everything (APT, Flatpak, Discord, etc.)\n"
   printf "  ${GREEN}masterrc${R}  . . . . . . Update/Reinstall masterrc\n"
-  printf "  ${GREEN}feature${R} . . . . . . . Install additional features like fortune and nerdfetch\n\n"
+  printf "  ${GREEN}feature${R} . . . . . . . Install additional features like fortune and nerdfetch\n"
+  printf "  ${GREEN}dotfiles${R}  . . . . . . Install my dotfiles, apps and KDE setup (also: dotfiles status / revert)\n\n"
 
   printf "  ${GREEN}ugit${R}  . . . . . . . . Quick GitHub upload (git add, commit, push)\n"
   printf "  ${GREEN}megit${R} . . . . . . . . Quick GitHub merge (git checkout master, merge dev, pull, push, checkout dev)\n"
@@ -711,6 +728,7 @@ main() {
     updates)  aptt ;;
     upgrades) aptt ;;
     feature) feature ;;
+    dotfiles) dotfiles "$@" ;;
 
   # Other commands
     ugit)    ugit ;;

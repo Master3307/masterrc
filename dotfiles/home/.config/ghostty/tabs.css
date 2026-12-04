@@ -1,0 +1,104 @@
+/* Custom pill-style tab bar for Ghostty (loaded via gtk-custom-css) */
+
+
+tabbar .box {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  padding: 0 4px;
+  min-height: 0;
+}
+
+tabbar tabbox {
+  background: transparent;
+  padding: 0;
+  margin: 0;
+}
+
+/* Fully rounded pills; translucent fills so the shine passes through them */
+tabbar tab {
+  background-color: transparent;
+  color: #8a8a8a;
+  border: none;
+  border-radius: 13px;
+  margin: 5px 2px;
+  padding: 0 14px;
+  min-height: 22px;
+  min-width: 0;
+  font-size: 11.5pt;
+  box-shadow: none;
+  outline: none;
+  transition: background-color 220ms cubic-bezier(0.2, 0.9, 0.3, 1),
+              color 220ms ease;
+}
+
+tabbar tab label {
+  font-weight: 500;
+}
+
+tabbar tab:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+  color: #cfcfcf;
+}
+
+tabbar tab:selected {
+  background-color: rgba(255, 255, 255, 0.11);
+  color: #f2f2f2;
+}
+
+tabbar tab:selected:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+tabbar tab button {
+  border-radius: 9px;
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
+  margin: 0 0 0 4px;
+}
+
+tabbar tab button:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+tabbar separator {
+  background: transparent;
+  min-width: 0;
+}
+
+/* Ghostty sets these to an opaque colour; libadwaita paints the bar with them */
+:root {
+  --headerbar-bg-color: #171717; 
+  --headerbar-backdrop-color: #171717;
+  --headerbar-shade-color: transparent;
+  --headerbar-border-color: transparent;
+}
+toolbarview {
+  background-color: transparent;
+}
+windowhandle,
+windowhandle:backdrop,
+toolbarview > .bottom-bar,
+toolbarview > .top-bar {
+  background-color: #171717;
+}
+
+/* Make the tab bar area fully transparent (no solid headerbar fill) */
+tabbar,
+tabbar revealer,
+tabbar revealer > box,
+tabbar tabbox,
+tabbar scrolledwindow,
+tabbar viewport {
+  background: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+/* keep the shine gradient on .box, only drop its solid fill/shadow */
+tabbar .box {
+  background-color: transparent;
+  box-shadow: none;
+}

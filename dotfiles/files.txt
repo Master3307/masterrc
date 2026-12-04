@@ -1,0 +1,39 @@
+# Paths (relative to $HOME) that "dotfiles.sh capture" copies into dotfiles/home/.
+# Files or folders. One per line. Lines starting with # are ignored.
+
+# Ghostty
+.config/ghostty/config.ghostty
+.config/ghostty/tabs.css
+
+# Fish
+.config/fish/config.fish
+.config/fish/fish_plugins
+.config/fish/conf.d/tide_music_live.fish
+.config/fish/functions/aptt.fish
+.config/fish/functions/megit.fish
+.config/fish/functions/gsign.fish
+.config/fish/functions/welcome.fish
+.config/fish/functions/claude.fish
+
+# Cursor, fonts, colors
+.icons/Chroma-Black-M
+.local/share/fonts/illogical-impulse-google-sans-flex
+.local/share/color-schemes/MateriaDarkSelf.colors
+
+# KDE look & feel, keyboard, cursor
+.config/kdeglobals
+.config/kcminputrc
+.config/kxkbrc
+.config/gtk-3.0/settings.ini
+.config/gtk-4.0/settings.ini
+
+# KDE desktop layout + widgets
+.config/plasmashellrc
+.config/plasma-org.kde.plasma.desktop-appletsrc
+.local/share/plasma/plasmoids/luisbocanegra.audio.visualizer
+.local/share/plasma/plasmoids/weather.widget.plus
+# (home/.local/share/icons/MasterStart.png, the start menu icon, lives only in the repo)
+
+# KWin effects + global shortcuts
+.config/kwinrc
+.config/kglobalshortcutsrc

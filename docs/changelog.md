@@ -12,6 +12,15 @@ icon: material/newspaper
 
 ---
 
+### 011 - Dotfiles
+
+---
+new: `masterrc dotfiles`! it sets up my whole desktop: ghostty, fish, fonts, cursor, wallpapers and my KDE layout with all widgets.
+and the best part: it remembers everything it changed, `masterrc dotfiles status` shows how much, and `masterrc dotfiles revert` puts everything back :D
+
+more on the [Dotfiles](dotfiles.md) page.
+
+
 ### 010 - Bug hunt
 
 ---

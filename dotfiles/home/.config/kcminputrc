@@ -1,0 +1,16 @@
+[Libinput][1241][64589][USB Gaming Mouse]
+PointerAcceleration=0.800
+PointerAccelerationProfile=1
+ScrollMethod=4
+
+[Libinput][2385][5822][HyperX Alloy Elite RGB HyperX Alloy Elite RGB Mouse]
+PointerAccelerationProfile=1
+ScrollFactor=0.75
+
+[Libinput][5215][761][YICHIP JLab Work Mouse]
+PointerAcceleration=0.800
+PointerAccelerationProfile=1
+
+[Mouse]
+cursorSize=32
+cursorTheme=Chroma-Black-M
