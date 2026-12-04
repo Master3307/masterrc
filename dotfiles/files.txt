@@ -1,11 +1,12 @@
 # Paths (relative to $HOME) that "dotfiles.sh capture" copies into dotfiles/home/.
-# Files or folders. One per line. Lines starting with # are ignored.
+# Files or folders, one per line, grouped by [component] (what the install selector shows).
+# Lines starting with # are ignored. A leading ? means "only in the repo, don't warn when missing here".
 
-# Ghostty
+[ghostty]
 .config/ghostty/config.ghostty
 .config/ghostty/tabs.css
 
-# Fish
+[fish]
 .config/fish/config.fish
 .config/fish/fish_plugins
 .config/fish/conf.d/tide_music_live.fish
@@ -15,25 +16,30 @@
 .config/fish/functions/welcome.fish
 .config/fish/functions/claude.fish
 
-# Cursor, fonts, colors
-.icons/Chroma-Black-M
+[fonts]
 .local/share/fonts/illogical-impulse-google-sans-flex
-.local/share/color-schemes/MateriaDarkSelf.colors
 
-# KDE look & feel, keyboard, cursor
-.config/kdeglobals
+[cursor]
+.icons/Chroma-Black-M
 .config/kcminputrc
-.config/kxkbrc
+
+[kde-look]
+.config/kdeglobals
+.local/share/color-schemes/MateriaDarkSelf.colors
 .config/gtk-3.0/settings.ini
 .config/gtk-4.0/settings.ini
 
-# KDE desktop layout + widgets
+[kde-layout]
 .config/plasmashellrc
 .config/plasma-org.kde.plasma.desktop-appletsrc
 .local/share/plasma/plasmoids/luisbocanegra.audio.visualizer
 .local/share/plasma/plasmoids/weather.widget.plus
-# (home/.local/share/icons/MasterStart.png, the start menu icon, lives only in the repo)
+# start menu icon; on this machine it lives on /mnt, so it's only kept in the repo
+?.local/share/icons/MasterStart.png
 
-# KWin effects + global shortcuts
+[kwin]
 .config/kwinrc
 .config/kglobalshortcutsrc
+
+[keyboard]
+.config/kxkbrc

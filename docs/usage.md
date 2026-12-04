@@ -24,7 +24,7 @@ icon: material/console
 | Command | Description |
 | --------- | ------------- |
 | `masterrc feature` | installs nerdfetch and fortune |
-| `masterrc dotfiles` | installs my dotfiles, apps and KDE setup. Also `dotfiles status` and `dotfiles revert`. See [Dotfiles](dotfiles.md). |
+| `masterrc dotfiles` | lets you pick and install my dotfiles, apps and KDE setup. Also `dotfiles status` and `dotfiles revert`. See [Dotfiles](dotfiles.md). |
 | `masterrc hack-install` | installs cmatrix and btop (apt, pacman or dnf) |
 | `masterrc discord-install` | installs Discord in debian systems. |
 | `masterrc discord-update` | updates Discord in debian systems. |

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # MasterRC dotfiles: install, revert, status and capture.
 #
-#   dotfiles.sh install   copy dotfiles/home/ into $HOME, install apps, wallpapers, fish plugins, login shell
+#   dotfiles.sh install [component...]   pick components in a checklist (or name them / "all"), then install them
+#   dotfiles.sh list      show the components
 #   dotfiles.sh revert    undo everything install did (original files come back from the backup)
 #   dotfiles.sh status    list what install changed and how much
 #   dotfiles.sh capture   copy the current files from $HOME (see files.txt) back into this repo
@@ -21,9 +22,45 @@ LOG="$STATE/log.tsv"
 WALLPAPER_REPO="https://github.com/Master3307/wallpapers"
 WALLPAPER_DIR="$HOME/Pictures/wallpapers"
 
-# Packages (Arch names; mapped for apt/dnf below). "CLI essentials" + what the dotfiles need.
-PACKAGES=(git github-cli micro btop fastfetch eza fzf ripgrep fd yazi fortune-mod cowsay
-          fish ghostty ttf-jetbrains-mono-nerd papirus-icon-theme darkly-bin)
+# Components the selector offers (order = menu order). Files come from the [component] groups in files.txt.
+COMPONENTS=(apps ghostty fish shell fonts cursor wallpapers kde-look kde-layout kwin keyboard)
+declare -A DESC=(
+  [apps]="CLI apps: git, gh, micro, btop, fastfetch, eza, fzf, ripgrep, fd, yazi, fortune, cowsay"
+  [ghostty]="Ghostty terminal with my config and tab style"
+  [fish]="Fish config, functions, fisher + tide prompt"
+  [shell]="Make fish the login shell"
+  [fonts]="JetBrains Mono Nerd Font + Google Sans Flex"
+  [cursor]="Chroma-Black-M cursor, size 32"
+  [wallpapers]="Wallpapers repo -> ~/Pictures/wallpapers (~220 MB)"
+  [kde-look]="KDE colors (MateriaDark), Darkly style, Papirus icons, fonts, GTK"
+  [kde-layout]="KDE panels, widgets and wallpaper"
+  [kwin]="KWin effects + global shortcuts"
+  [keyboard]="German keyboard layout"
+)
+# Packages per component (Arch names; mapped for apt/dnf below).
+declare -A PKGS=(
+  [apps]="git github-cli micro btop fastfetch eza fzf ripgrep fd yazi fortune-mod cowsay"
+  [ghostty]="ghostty"
+  [fish]="fish"
+  [shell]="fish"
+  [fonts]="ttf-jetbrains-mono-nerd"
+  [kde-look]="papirus-icon-theme darkly-bin"
+)
+# Longer text for the detail panel in the selector.
+declare -A LONG=(
+  [apps]="The command-line tools my shell and aliases expect. Only missing ones are installed, and revert only removes those."
+  [ghostty]="Installs Ghostty with my config: JetBrains Mono, MateriaDark colors, 75% transparent background with blur, pill-style tabs at the bottom, Yakuake keybinds and a drop-down quick terminal on F6."
+  [fish]="My fish setup: config.fish, the aptt/megit/gsign/welcome/claude functions and the tide prompt with the live clock and now-playing ticker. fisher and tide get installed from fish_plugins. Your tide style (fish_variables) is not included, run 'tide configure' once."
+  [shell]="Changes your login shell to fish with chsh (asks for your password). Revert sets it back to the shell you had."
+  [fonts]="JetBrains Mono Nerd Font for terminals (package, or downloaded when there is none) and Google Sans Flex for the KDE interface."
+  [cursor]="The Chroma-Black-M cursor theme in ~/.icons, set as KDE cursor at size 32 (kcminputrc)."
+  [wallpapers]="Clones github.com/Master3307/wallpapers into ~/Pictures/wallpapers (about 220 MB). Needed for the background of the KDE layout."
+  [kde-look]="KDE global look: MateriaDark color scheme, Darkly widget style, Papirus-Dark icons, Google Sans Flex / JetBrains fonts, plus matching GTK 3/4 settings."
+  [kde-layout]="My whole Plasma desktop: panels, widgets (audio visualizer, weather, system tray, ...), start menu icon and the wallpaper per screen. plasmashell is restarted for it. Works best with the same monitor setup."
+  [kwin]="KWin settings (wobbly windows, translucency, sliding popups for the quick terminal, tiling) and all global keyboard shortcuts."
+  [keyboard]="Sets the keyboard layout to German (kxkbrc)."
+)
+SELECTED=()
 
 # capture: machine paths -> placeholders. install turns them back into this machine's paths.
 CAPTURE_SED=(
@@ -50,6 +87,102 @@ ask() { # ask "question" -> 0 on yes. Reads the terminal, so it works inside cur
   has_tty || return 1
   read -r -p "$1 [y/N] " a </dev/tty || return 1
   case "$a" in [yY]|[yY][eE][sS]) return 0 ;; *) return 1 ;; esac
+}
+
+is_on() { local c; for c in "${SELECTED[@]}"; do [ "$c" = "$1" ] && return 0; done; return 1; }
+
+entries() { # entries [component] -> paths from files.txt (all, or only that component's), "?" stripped
+  awk -v want="${1:-}" '
+    { sub(/#.*/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
+    /^\[.*\]$/ { group = substr($0, 2, length($0) - 2); next }
+    $0 != "" && (want == "" || want == group) { sub(/^\?/, ""); print }' "$REPO/files.txt"
+}
+
+component_plan() { # component_plan c -> "new replaced same": what installing c would do to the files here
+  local entry rel src dst new=0 rep=0 same=0
+  while IFS= read -r entry; do
+    [ -e "$SRC/$entry" ] || [ -L "$SRC/$entry" ] || continue
+    while IFS= read -r -d '' src; do
+      rel="${src#"$SRC"/}"; dst="$HOME/$rel"
+      if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then new=$((new + 1))
+      elif [ -L "$src" ]; then
+        [ "$(readlink "$src")" = "$(readlink "$dst")" ] && same=$((same + 1)) || rep=$((rep + 1))
+      elif is_text "$src"; then
+        cmp -s <(sed "${INSTALL_SED[@]}" "$src") "$dst" && same=$((same + 1)) || rep=$((rep + 1))
+      else
+        cmp -s "$src" "$dst" && same=$((same + 1)) || rep=$((rep + 1))
+      fi
+    done < <(find "$SRC/$entry" \( -type f -o -type l \) -print0)
+  done < <(entries "$1")
+  echo "$new $rep $same"
+}
+
+component_details() { # the panel under the list for the highlighted component
+  local c="$1" mgr p name have=() missing=() n r s
+  printf "${PURPLE}%s${R}\n" "$c"
+  printf '%s\n' "${LONG[$c]}" | fold -s -w "$(( $(tput cols 2>/dev/null || echo 80) - 4 ))" | sed 's/^/  /'
+  if [ -n "${PKGS[$c]:-}" ]; then
+    mgr="$(pkg_mgr)"
+    for p in ${PKGS[$c]}; do
+      name="$(pkg_name "$mgr" "$p")"
+      [ -n "$name" ] || continue
+      if pkg_installed "$mgr" "$name"; then have+=("$name"); else missing+=("$name"); fi
+    done
+    [ "${#missing[@]}" -gt 0 ] && printf "  ${YELLOW}Installs:${R} %s\n" "${missing[*]}"
+    [ "${#have[@]}" -gt 0 ] && printf "  ${DIM}Already installed: %s${R}\n" "${have[*]}"
+  fi
+  read -r n r s <<< "${PLAN[$c]:-0 0 0}"
+  if [ $((n + r + s)) -gt 0 ]; then
+    printf "  Files: ${GREEN}%d new${R}, ${YELLOW}%d replaced${R} (backed up), ${DIM}%d already the same${R}\n" "$n" "$r" "$s"
+  fi
+}
+
+select_components() { # arrow-key checklist with a detail panel; everything starts selected
+  local i c key rest n="${#COMPONENTS[@]}" cur=0 on=() result=1
+  declare -gA PLAN=()
+  printf "Checking what each part would change...\n"
+  for c in "${COMPONENTS[@]}"; do PLAN[$c]="$(component_plan "$c")"; done
+  for ((i = 0; i < n; i++)); do on[i]=1; done
+
+  exec 3</dev/tty
+  printf '\e[?1049h\e[?25l'   # own screen, hide cursor; restored below (also on Ctrl+C)
+  trap 'printf "\e[?25h\e[?1049l"; exec 3<&-; exit 130' INT TERM
+  while :; do
+    printf '\e[H\e[2J'
+    printf "${PURPLE}What should be installed?${R}  ${DIM}↑/↓ move · Space toggle · a all · n none · Enter install · q quit${R}\n\n"
+    for ((i = 0; i < n; i++)); do
+      c="${COMPONENTS[i]}"
+      local box="[ ]" mark="  "
+      [ "${on[i]}" = 1 ] && box="${GREEN}[x]${R}"
+      [ "$i" = "$cur" ] && mark="${PURPLE}❯${R} "
+      if [ "$i" = "$cur" ]; then printf "%b%b \e[1m%-11s\e[22m %s\n" "$mark" "$box" "$c" "${DESC[$c]}"
+      else printf "%b%b %-11s ${DIM}%s${R}\n" "$mark" "$box" "$c" "${DESC[$c]}"; fi
+    done
+    printf "\n${DIM}%s${R}\n" "────────────────────────────────────────────────────────────"
+    component_details "${COMPONENTS[cur]}"
+
+    IFS= read -rsn1 -u 3 key || break
+    if [ "$key" = $'\e' ]; then
+      IFS= read -rsn2 -t 0.05 -u 3 rest; key+="$rest"
+    fi
+    case "$key" in
+      $'\e[A'|k) cur=$(( (cur - 1 + n) % n )) ;;
+      $'\e[B'|j) cur=$(( (cur + 1) % n )) ;;
+      " "|x)     on[cur]=$((1 - on[cur])) ;;
+      a|A)       for ((i = 0; i < n; i++)); do on[i]=1; done ;;
+      n|N)       for ((i = 0; i < n; i++)); do on[i]=0; done ;;
+      "")        result=0; break ;;   # Enter
+      q|Q)       break ;;
+    esac
+  done
+  printf '\e[?25h\e[?1049l'
+  exec 3<&-
+  trap - INT TERM
+
+  [ "$result" = 0 ] || return 1
+  SELECTED=()
+  for ((i = 0; i < n; i++)); do [ "${on[i]}" = 1 ] && SELECTED+=("${COMPONENTS[i]}"); done
+  return 0
 }
 
 log_add() { # log_add type value [extra] -- once per line
@@ -143,13 +276,17 @@ pkg_install() {
 }
 
 install_packages() {
-  local mgr p name
+  local mgr p name c list=()
+  for c in "${SELECTED[@]}"; do
+    for p in ${PKGS[$c]:-}; do [[ " ${list[*]} " == *" $p "* ]] || list+=("$p"); done
+  done
+  [ "${#list[@]}" -gt 0 ] || return 0
   mgr="$(pkg_mgr)"
   if [ -z "$mgr" ]; then warn "No supported package manager (pacman, apt, dnf). Skipping apps."; return; fi
   say "Installing missing apps ($mgr)..."
   if [ -n "$sudo" ]; then sudo -v || { err "sudo failed, skipping apps."; return; }; fi
   [ "$mgr" = apt ] && $sudo apt update >/dev/null 2>&1
-  for p in "${PACKAGES[@]}"; do
+  for p in "${list[@]}"; do
     name="$(pkg_name "$mgr" "$p")"
     [ -n "$name" ] || continue
     if pkg_installed "$mgr" "$name"; then
@@ -238,19 +375,26 @@ install_file() { # install_file <path relative to $HOME>
 }
 
 install_files() {
-  local rel n=0 kde=false
+  local rel entry c n=0 kde=false files=()
   [ -d "$SRC" ] || { err "No dotfiles found at $SRC"; return 1; }
+  for c in "${SELECTED[@]}"; do
+    while IFS= read -r entry; do
+      [ -e "$SRC/$entry" ] || [ -L "$SRC/$entry" ] || continue
+      while IFS= read -r -d '' rel; do files+=("${rel#"$SRC"/}"); done \
+        < <(find "$SRC/$entry" \( -type f -o -type l \) -print0 | sort -z)
+    done < <(entries "$c")
+  done
+  [ "${#files[@]}" -gt 0 ] || return 0
   # only stop plasmashell when its layout actually changes
-  if [ -f "$SRC/.config/plasma-org.kde.plasma.desktop-appletsrc" ] && \
+  if is_on kde-layout && [ -f "$SRC/.config/plasma-org.kde.plasma.desktop-appletsrc" ] && \
      ! cmp -s <(sed "${INSTALL_SED[@]}" "$SRC/.config/plasma-org.kde.plasma.desktop-appletsrc") "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"; then
     kde=true
   fi
   [ "$kde" = true ] && plasma_stop
   say "Copying dotfiles..."
-  while IFS= read -r -d '' rel; do
-    rel="${rel#"$SRC"/}"
+  for rel in "${files[@]}"; do
     install_file "$rel" && n=$((n + 1))
-  done < <(find "$SRC" \( -type f -o -type l \) -print0 | sort -z)
+  done
   ok "$n file(s) written"
 }
 
@@ -337,7 +481,7 @@ print_status() { # one line per entry of files.txt (a whole cursor theme is one 
     printf '%s\t%s\t%s\t%s\n' "$rel" "$kind" "$stat" "$drift"
   done < <(find "$STATE/meta" -name '*.kind' -print0 2>/dev/null | sort -z) |
   awk -F'\t' -v Y="$(printf "$YELLOW")" -v RS_="$(printf "$R")" -v P="$(printf "$PURPLE")" '
-    FNR == NR { sub(/#.*/, ""); gsub(/^[ \t]+|[ \t]+$/, ""); if ($0 != "") entry[++n] = $0; next }
+    FNR == NR { sub(/#.*/, ""); gsub(/^[ \t]+|[ \t]+$/, ""); sub(/^\?/, ""); if ($0 != "" && $0 !~ /^\[/) entry[++n] = $0; next }
     {
       key = $1
       for (i = 1; i <= n; i++) if ($1 == entry[i] || index($1, entry[i] "/") == 1) { key = entry[i]; break }
@@ -451,13 +595,16 @@ revert() {
 # ------------------------------------------------------------ capture ---
 
 capture() {
-  local entry src dst n=0
+  local entry src dst optional n=0
   say "Copying current files from $HOME into $SRC ..."
   while IFS= read -r entry; do
     entry="${entry%%#*}"; entry="${entry%"${entry##*[![:space:]]}"}"
     [ -n "$entry" ] || continue
+    [[ "$entry" == \[* ]] && continue   # [component] header
+    optional=false
+    [[ "$entry" == \?* ]] && { optional=true; entry="${entry#\?}"; }
     src="$HOME/$entry"; dst="$SRC/$entry"
-    if [ ! -e "$src" ]; then warn "missing: ~/$entry"; continue; fi
+    if [ ! -e "$src" ]; then [ "$optional" = true ] || warn "missing: ~/$entry"; continue; fi
     rm -rf "$dst"
     mkdir -p "$(dirname "$dst")"
     cp -a "$src" "$dst"
@@ -474,28 +621,52 @@ capture() {
 
 # --------------------------------------------------------------- main ---
 
-install_all() {
+install_all() { # install_all [component...]  (no components: ask with the selector)
+  local c
   [ "$(id -u)" -ne 0 ] || { err "Run this as your normal user, not root."; return 1; }
-  printf "\nThis installs MasterRC dotfiles: ghostty + fish config, fonts, cursor, wallpapers,\n"
-  printf "KDE look, desktop layout + widgets, KWin settings, shortcuts, keyboard layout,\n"
-  printf "CLI apps and fish as login shell. Originals are backed up; ${RED}masterrc dotfiles revert${R} undoes it.\n\n"
-  ask "Continue?" || { echo "Cancelled."; return 1; }
+  printf "\n${PURPLE}MasterRC dotfiles${R}: originals are backed up, ${RED}masterrc dotfiles revert${R} undoes everything.\n"
+
+  if [ "$#" -gt 0 ]; then
+    [ "$1" = all ] && set -- "${COMPONENTS[@]}"
+    for c in "$@"; do
+      [ -n "${DESC[$c]:-}" ] || { err "Unknown component: $c (choose from: ${COMPONENTS[*]})"; return 1; }
+      SELECTED+=("$c")
+    done
+  elif [ "${MASTERRC_YES:-}" = 1 ]; then
+    SELECTED=("${COMPONENTS[@]}")
+  elif has_tty; then
+    select_components || { echo "Cancelled."; return 1; }
+  else
+    err "No terminal for the selector. Name components instead, e.g.: masterrc dotfiles install ghostty fish"
+    return 1
+  fi
+  [ "${#SELECTED[@]}" -gt 0 ] || { echo "Nothing selected."; return 1; }
+
+  printf "\nInstalling: ${GREEN}%s${R}\n" "${SELECTED[*]}"
+  if is_on kde-layout && ! is_on wallpapers && [ ! -d "$WALLPAPER_DIR" ]; then
+    warn "kde-layout without wallpapers: the desktop background will be empty until you install wallpapers."
+  fi
+  if is_on shell && ! is_on fish; then
+    warn "shell without fish: fish gets installed, but without my fish config."
+  fi
+
   mkdir -p "$STATE"
   install_packages
-  install_font_fallback
-  install_wallpapers
+  is_on fonts && install_font_fallback
+  is_on wallpapers && install_wallpapers
   install_files
   plasma_start
-  install_fish_plugins
+  is_on fish && install_fish_plugins
   command -v fc-cache >/dev/null 2>&1 && fc-cache -f >/dev/null 2>&1
-  set_login_shell
+  is_on shell && set_login_shell
   print_status
 }
 
 case "${1:-install}" in
-  install) install_all ;;
+  install) shift; install_all "$@" ;;
+  list)    for c in "${COMPONENTS[@]}"; do printf "  %-11s %s\n" "$c" "${DESC[$c]}"; done ;;
   revert|uninstall) revert ;;
   status)  print_status ;;
   capture) capture ;;
-  *) echo "usage: dotfiles.sh [install|revert|status|capture]"; exit 1 ;;
+  *) echo "usage: dotfiles.sh [install [component... | all] | list | status | revert | capture]"; exit 1 ;;
 esac

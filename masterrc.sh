@@ -542,7 +542,10 @@ dotfiles() { # install / revert / status / capture my dotfiles. Needs the repo, 
     git clone -q "https://github.com/Master3307/masterrc" "$repo" || return 1
   fi
 
-  bash "$repo/dotfiles/dotfiles.sh" "${1:-install}"
+  if [ "$#" -eq 0 ]; then
+    set -- install
+  fi
+  bash "$repo/dotfiles/dotfiles.sh" "$@"   # e.g. masterrc dotfiles install ghostty fish
 }
 
 
@@ -682,7 +685,7 @@ help() { # General Help Message. Shows all available commands that work with mas
   printf "  ${GREEN}aptt${R}  . . . . . . . . Update everything (APT, Flatpak, Discord, etc.)\n"
   printf "  ${GREEN}masterrc${R}  . . . . . . Update/Reinstall masterrc\n"
   printf "  ${GREEN}feature${R} . . . . . . . Install additional features like fortune and nerdfetch\n"
-  printf "  ${GREEN}dotfiles${R}  . . . . . . Install my dotfiles, apps and KDE setup (also: dotfiles status / revert)\n\n"
+  printf "  ${GREEN}dotfiles${R}  . . . . . . Pick and install my dotfiles, apps and KDE setup (also: dotfiles list / status / revert)\n\n"
 
   printf "  ${GREEN}ugit${R}  . . . . . . . . Quick GitHub upload (git add, commit, push)\n"
   printf "  ${GREEN}megit${R} . . . . . . . . Quick GitHub merge (git checkout master, merge dev, pull, push, checkout dev)\n"
